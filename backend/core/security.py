@@ -1,7 +1,7 @@
 """hash_password/check_password (bcrypt), @login_required, @debug_access_required. TODO: B03"""
 from functools import wraps
 import bcrypt
-from flask import current_app, jsonify, request, session
+from flask import current_app, jsonify, request, session, redirect
 
 
 def hash_password(plain_text: str) -> str:
@@ -26,7 +26,10 @@ def login_required(f):
     @wraps(f)
     def decorated(*args, **kwargs):
         if not session.get("user_id"):
-            return jsonify({"error": "Bạn cần đăng nhập để tiếp tục."}), 401
+            # [FIX B05] Nếu gọi API (/api/*) thì trả JSON 401, còn vào trang HTML thì đẩy về /auth
+            if request.path.startswith("/api"):
+                return jsonify({"error": "Bạn cần đăng nhập để tiếp tục."}), 401
+            return redirect("/auth")
         return f(*args, **kwargs)
     return decorated
 
